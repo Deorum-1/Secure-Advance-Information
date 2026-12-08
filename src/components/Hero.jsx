@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -8,11 +8,38 @@ import {
 } from "framer-motion";
 import { ChevronRight, CheckCircle } from "lucide-react";
 
+const HERO_SLIDES = [
+  {
+    src: `${process.env.PUBLIC_URL}/hero-students.jpg`,
+    alt: "Students learning together at computers",
+  },
+  {
+    src: `${process.env.PUBLIC_URL}/hero-classroom-portrait.jpg`,
+    alt: "Students and instructor in the training classroom",
+  },
+  {
+    src: `${process.env.PUBLIC_URL}/hero-instructor.jpg`,
+    alt: "Instructor teaching a practical computer lesson",
+  },
+];
+
 const Hero = () => {
+  const [activeSlide, setActiveSlide] = useState(0);
+
   // Mouse tracking for 3D tilt effect
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (prefersReducedMotion) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % HERO_SLIDES.length);
+    }, 4500);
+
+    return () => window.clearInterval(intervalId);
+  }, [prefersReducedMotion]);
 
   const mouseXSpring = useSpring(x);
   const mouseYSpring = useSpring(y);
@@ -204,80 +231,133 @@ const Hero = () => {
               }}
               className="relative w-full h-[600px]"
             >
-              {/* Primary Card */}
-              <motion.div
-                animate={prefersReducedMotion ? undefined : { y: [0, -20, 0] }}
-                transition={{
-                  duration: 5,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="absolute top-0 left-0 w-3/4 h-3/4 z-20"
-                style={{ translateZ: "50px" }}
-              >
-                <div className="relative h-full w-full">
-                  <img
-                    src={`${process.env.PUBLIC_URL}/hero-students.jpg`}
-                    alt="Students learning together at computers"
-                    className="w-full h-full object-cover rounded-3xl shadow-2xl border-8 border-white"
-                  />
-                  {/* Floating Badge */}
-                  <div
-                    className={`absolute -bottom-6 -right-6 bg-white p-4 rounded-2xl shadow-xl z-30 flex items-center gap-3 ${prefersReducedMotion ? "" : "animate-bounce-slow"}`}
-                    style={{ transform: "translateZ(30px)" }}
+              {HERO_SLIDES.map((slide, index) => {
+                const position =
+                  (index - activeSlide + HERO_SLIDES.length) %
+                  HERO_SLIDES.length;
+                const slots = [
+                  {
+                    top: 0,
+                    left: 0,
+                    width: "75%",
+                    height: "75%",
+                    zIndex: 20,
+                    translateZ: 50,
+                    rotateY: 0,
+                    floatY: -20,
+                    floatDuration: 5,
+                  },
+                  {
+                    top: "43.333%",
+                    left: "50%",
+                    width: "50%",
+                    height: "50%",
+                    zIndex: 30,
+                    translateZ: 100,
+                    rotateY: 12,
+                    floatY: 20,
+                    floatDuration: 6,
+                  },
+                  {
+                    top: "13.333%",
+                    left: "66.667%",
+                    width: "33.333%",
+                    height: "33.333%",
+                    zIndex: 10,
+                    translateZ: -50,
+                    rotateY: -12,
+                    floatY: -15,
+                    floatDuration: 7,
+                  },
+                ];
+                const slot = slots[position];
+
+                return (
+                  <motion.div
+                    key={slide.src}
+                    initial={
+                      prefersReducedMotion
+                        ? false
+                        : { opacity: 0, rotateY: position === 1 ? 90 : -90 }
+                    }
+                    animate={{
+                      opacity: 1,
+                      top: slot.top,
+                      left: slot.left,
+                      width: slot.width,
+                      height: slot.height,
+                      zIndex: slot.zIndex,
+                      rotateY: slot.rotateY,
+                      y: prefersReducedMotion ? 0 : [0, slot.floatY, 0],
+                    }}
+                    transition={{
+                      top: { type: "spring", stiffness: 70, damping: 16 },
+                      left: { type: "spring", stiffness: 70, damping: 16 },
+                      width: { type: "spring", stiffness: 70, damping: 16 },
+                      height: { type: "spring", stiffness: 70, damping: 16 },
+                      rotateY: {
+                        duration: prefersReducedMotion ? 0 : 0.8,
+                        ease: "easeInOut",
+                      },
+                      y: {
+                        duration: slot.floatDuration,
+                        repeat: prefersReducedMotion ? 0 : Infinity,
+                        ease: "easeInOut",
+                      },
+                    }}
+                    className="absolute"
+                    style={{
+                      translateZ: `${slot.translateZ}px`,
+                      transformStyle: "preserve-3d",
+                      backfaceVisibility: "hidden",
+                    }}
                   >
-                    <div className="bg-green-100 p-2 rounded-full">
-                      <CheckCircle className="text-green-600" size={24} />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-xs text-slate-500 font-bold uppercase">
-                        Certified
-                      </p>
-                      <p className="text-sm font-black text-slate-900">
-                        Industry Standard
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
+                    <img
+                      src={slide.src}
+                      alt={slide.alt}
+                      className="w-full h-full object-cover rounded-3xl shadow-2xl border-8 border-white"
+                    />
+                    {position === 0 && (
+                      <div
+                        className={`absolute -bottom-6 -right-6 bg-white p-4 rounded-2xl shadow-xl z-30 flex items-center gap-3 ${prefersReducedMotion ? "" : "animate-bounce-slow"}`}
+                        style={{ transform: "translateZ(30px)" }}
+                      >
+                        <div className="bg-green-100 p-2 rounded-full">
+                          <CheckCircle className="text-green-600" size={24} />
+                        </div>
+                        <div className="text-left">
+                          <p className="text-xs text-slate-500 font-bold uppercase">
+                            Certified
+                          </p>
+                          <p className="text-sm font-black text-slate-900">
+                            Industry Standard
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })}
 
-              {/* Accent Card 1 */}
-              <motion.div
-                animate={prefersReducedMotion ? undefined : { y: [0, 20, 0] }}
-                transition={{
-                  duration: 6,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 1,
-                }}
-                className="absolute bottom-10 right-0 w-1/2 h-1/2 z-30"
-                style={{ translateZ: "100px" }}
+              <div
+                className="absolute bottom-5 left-5 z-40 flex gap-2 rounded-full bg-slate-950/70 px-3 py-2"
+                aria-label="Hero image controls"
               >
-                <img
-                  src={`${process.env.PUBLIC_URL}/hero-classroom-portrait.jpg`}
-                  alt="Students and instructor in the training classroom"
-                  className="w-full h-full object-cover rounded-3xl shadow-2xl border-8 border-white"
-                />
-              </motion.div>
-
-              {/* Accent Card 2 */}
-              <motion.div
-                animate={prefersReducedMotion ? undefined : { y: [0, -15, 0] }}
-                transition={{
-                  duration: 7,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 2,
-                }}
-                className="absolute top-20 right-10 w-1/3 h-1/3 z-10"
-                style={{ translateZ: "-50px" }}
-              >
-                <img
-                  src={`${process.env.PUBLIC_URL}/hero-instructor.jpg`}
-                  alt="Instructor teaching a practical computer lesson"
-                  className="w-full h-full object-cover rounded-3xl shadow-xl border-8 border-white"
-                />
-              </motion.div>
+                {HERO_SLIDES.map((slide, index) => (
+                  <button
+                    key={slide.src}
+                    type="button"
+                    aria-label={`Show image ${index + 1}`}
+                    aria-current={activeSlide === index ? "true" : undefined}
+                    onClick={() => setActiveSlide(index)}
+                    className={`h-2.5 rounded-full transition-all ${
+                      activeSlide === index
+                        ? "w-7 bg-white"
+                        : "w-2.5 bg-white/50 hover:bg-white/80"
+                    }`}
+                  />
+                ))}
+              </div>
             </motion.div>
           </motion.div>
         </div>
